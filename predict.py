@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Predict the medical scan class for one image using a checkpoint created by train.py.
+Predict the medical scan class for one image, or a folder of images, using a
+checkpoint created by train.py.
 
 Example:
     python predict.py --model medical_scan_classifier.pt --image "./archive/HeadCT/000000.jpeg"
     python predict.py --model medical_scan_classifier.pt --image "./some_scan.jpeg" --top_k 3
+    python predict.py --model medical_scan_classifier.pt --image_dir "./predict-data"
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ import torch
 from torch import nn
 from PIL import Image
 from torchvision import models, transforms
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff", ".avif"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -29,8 +33,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--image",
         type=Path,
-        required=True,
-        help="Image to classify.",
+        default=None,
+        help="Single image to classify. Overrides --image_dir if set.",
+    )
+    parser.add_argument(
+        "--image_dir",
+        type=Path,
+        default=Path("predict-data"),
+        help="Folder of images to classify when --image is not given.",
     )
     parser.add_argument(
         "--top_k",
@@ -134,23 +144,37 @@ def main() -> None:
     model = build_model(checkpoint, device)
     transform = make_transform(checkpoint)
 
-    results = predict(
-        model=model,
-        image_path=args.image,
-        transform=transform,
-        class_names=class_names,
-        device=device,
-        top_k=args.top_k,
-    )
+    if args.image is not None:
+        image_paths = [args.image]
+    else:
+        if not args.image_dir.is_dir():
+            raise FileNotFoundError(f"Image folder not found: {args.image_dir}")
+        image_paths = sorted(
+            p for p in args.image_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+        )
+        if not image_paths:
+            raise FileNotFoundError(f"No images found in: {args.image_dir}")
 
-    best_name, best_confidence = results[0]
-    print(f"Prediction: {best_name}")
-    print(f"Confidence: {best_confidence:.2%}")
+    for image_path in image_paths:
+        results = predict(
+            model=model,
+            image_path=image_path,
+            transform=transform,
+            class_names=class_names,
+            device=device,
+            top_k=args.top_k,
+        )
 
-    if len(results) > 1:
-        print("\nTop predictions:")
-        for rank, (name, confidence) in enumerate(results, start=1):
-            print(f"{rank}. {name}: {confidence:.2%}")
+        best_name, best_confidence = results[0]
+        print(f"\n{image_path.name}")
+        print(f"Prediction: {best_name}")
+        print(f"Confidence: {best_confidence:.2%}")
+
+        if len(results) > 1:
+            print("Top predictions:")
+            for rank, (name, confidence) in enumerate(results, start=1):
+                print(f"  {rank}. {name}: {confidence:.2%}")
 
 
 if __name__ == "__main__":
