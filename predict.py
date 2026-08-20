@@ -4,9 +4,9 @@ Predict the medical scan class for one image, or a folder of images, using a
 checkpoint created by train.py.
 
 Example:
-    python predict.py --model medical_scan_classifier.pt --image "./archive/HeadCT/000000.jpeg"
-    python predict.py --model medical_scan_classifier.pt --image "./some_scan.jpeg" --top_k 3
-    python predict.py --model medical_scan_classifier.pt --image_dir "./predict-data"
+    python predict.py --image "./archive/HeadCT/000000.jpeg"
+    python predict.py --image "./some_scan.jpeg" --top_k 3
+    python predict.py --image_dir "./predict-data"
 """
 
 from __future__ import annotations
@@ -19,17 +19,12 @@ from torch import nn
 from PIL import Image
 from torchvision import models, transforms
 
+MODEL_PATH = Path("experiment_10pct_model.pt")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff", ".avif"}
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Predict a medical scan class.")
-    parser.add_argument(
-        "--model",
-        type=Path,
-        default=Path("medical_scan_classifier.pt"),
-        help="Checkpoint created by train.py.",
-    )
     parser.add_argument(
         "--image",
         type=Path,
@@ -139,7 +134,7 @@ def main() -> None:
     args = parse_args()
     device = choose_device()
 
-    checkpoint = load_checkpoint(args.model, device)
+    checkpoint = load_checkpoint(MODEL_PATH, device)
     class_names = list(checkpoint["class_names"])
     model = build_model(checkpoint, device)
     transform = make_transform(checkpoint)

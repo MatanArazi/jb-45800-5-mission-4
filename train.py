@@ -69,7 +69,7 @@ def parse_args() -> argparse.Namespace:
         default=Path("medical_scan_classifier.pt"),
         help="Where to save the best model checkpoint.",
     )
-    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch_size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument(
