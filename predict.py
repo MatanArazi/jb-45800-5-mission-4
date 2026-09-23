@@ -19,7 +19,7 @@ from torch import nn
 from PIL import Image
 from torchvision import models, transforms
 
-MODEL_PATH = Path("experiment_10pct_model.pt")
+MODEL_PATH = Path("medical_scan_classifier.pt")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff", ".avif"}
 
 
